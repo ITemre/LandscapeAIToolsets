@@ -14,7 +14,7 @@ and connect to MCP servers. It checks the installation, enables the required plu
 Please set up the "Landscape AI Toolsets" Unreal Engine plugin for me and connect yourself to it.
 
 1. Find my Unreal project (.uproject). Ask me to select it if there are several. It must use
-   Unreal Engine 5.8 on Windows. Preserve unsaved editor work before editing settings or restarting.
+   Unreal Engine 5.9 on Windows. Preserve unsaved editor work before editing settings or restarting.
 2. Check that the purchased plugin is installed: either in the engine under
    Engine/Plugins/Marketplace or as <Project>/Plugins/WorldGroundToolset. If it is missing, stop and
    tell me to install it from Fab first.
@@ -27,7 +27,7 @@ Please set up the "Landscape AI Toolsets" Unreal Engine plugin for me and connec
 5. Add that endpoint to your own MCP configuration as an HTTP (Streamable HTTP) server named
    "unreal", then reload your MCP connection if needed. Preserve existing server entries; use a
    different name if "unreal" already points to another project. Keep the endpoint on loopback.
-6. Call list_toolsets and confirm every identifier below is listed. Call describe_toolset for each:
+6. Call list_toolsets and confirm every identifier below is listed. Call describe_toolsets with these identifiers in `toolset_names` and `include_schemas` set to true:
    world_ground_toolset.toolsets.landscape_tools.LandscapeTools
 7. Read the agent guide at
    https://github.com/ITemre/LandscapeAIToolsets/blob/main/AI_AGENT_HANDOFF.md
@@ -45,24 +45,30 @@ Please set up the "Landscape AI Toolsets" Unreal Engine plugin for me and connec
 - Inspect Landscape bounds, height calibration, loaded proxies and paint layers.
 - Sample exact world heights in centimetres.
 - Flatten circles or polygons and shape road corridors, smoothing, raises and noise.
-- Paint material layers using circle, path and polygon masks.
+- Paint material layers using circle, path and polygon masks, or automatically by slope, height and concavity rules.
+- Cut roads, paths and river beds along spline actors.
+- Export the heightmap as 16-bit PNG or RAW, and import heightmaps from Gaea, World Machine, Houdini or an image editor as undoable patches (replace, raise-only or lower-only stamps).
+- Terrace slopes and apply thermal erosion.
+- Analyse a region (heights, slopes, gullies) and get a ready auto-paint rule set from your paint layer names.
+- Find flat build sites for a footprint and level the ground under placed buildings in one undoable edit.
+- Put actors back onto the ground after sculpting, by label or from the editor selection.
 - Undo a tool operation by removing its patch actor, list the edits that are still in the level and save only relevant dirty packages.
 - Check the level before editing: check_landscape reports readiness, patch and paint layers, and which Landscape is selected.
 
 ## Requirements
 
-- Unreal Engine 5.8, Windows 64-bit editor. Other engines and platforms are not claimed.
+- Unreal Engine 5.9, Windows 64-bit editor, for version 1.2.0 and all tools in this documentation. Fab also offers version 1.0.2 for Unreal Engine 5.8 with the first nine tools (see the [changelog](CHANGELOG.md)). Other engines and platforms are not claimed.
 - Engine plugins: **ToolsetRegistry**, **PythonScriptPlugin**, **LandscapePatch**, **EditorScriptingUtilities**, **ModelContextProtocol**.
 - An HTTP MCP-compatible assistant or client. The client and any paid AI service are separate from this product.
 - Editor only. The tools do not run in a packaged game.
 
 ## Installation and MCP connection
 
-1. Install the product from Fab when available, or copy the purchased `WorldGroundToolset` plugin folder to `<Project>/Plugins/`. The package ships Win64 editor binaries for UE 5.8 and the source; a C++ toolchain is only needed if the editor asks to rebuild the plugin.
+1. Install the product from Fab when available, or copy the purchased `WorldGroundToolset` plugin folder to `<Project>/Plugins/`. Fab compiles the plugin for UE 5.9. For a manual install from the source, build the project with a C++ toolchain supported by UE 5.9.
 2. Enable `WorldGroundToolset` and its dependencies under **Edit > Plugins**, plus **Model Context Protocol**. Restart the editor.
 3. Start the editor's native MCP server with `-ModelContextProtocolStartServer`, or enable auto start under **Project Settings > Plugins > Model Context Protocol**.
 4. Connect your client using Streamable HTTP. The default endpoint is `http://127.0.0.1:8000/mcp`; confirm the port in the editor settings. Keep it on loopback.
-5. Call `list_toolsets`, then `describe_toolset` for the identifiers listed below. Use the returned input schemas for your installed engine.
+5. Call `list_toolsets`, then `describe_toolsets` for the identifiers listed below. Use the returned input schemas for your installed engine.
 
 ```json
 {"mcpServers":{"unreal":{"type":"http","url":"http://127.0.0.1:8000/mcp"}}}
@@ -90,6 +96,9 @@ The [data types](DATA_TYPES.md) describe structured arguments. The [agent guide]
 - The tool generates /Game/WorldGround/BP_GroundPatch on first use. This asset is created in your project and must remain with the edited level.
 - Large reads export the whole Landscape heightmap to a float render target. Batch related edits and verify memory use on your own landscape.
 - One patch actor is added per edit. undo_edit removes that operation; later patches remain in place.
+- `import_heightmap` reads PNG (8 or 16 bit, not interlaced) and .r16/.raw files of up to 4097 x 4097 samples.
+- `analyze_terrain`, `find_build_sites` and `auto_paint` work on a whole landscape of any size, at no more than 512 (analysis) or 1024 (painting, site search) samples per side. For fine detail on large worlds work region by region; `find_build_sites` needs a region of at most about 250 times the shorter side of the footprint.
+- One height edit, `export_heightmap` or `import_heightmap` call covers at most 2049 x 2049 landscape cells, so a whole 2017 x 2017 landscape; larger landscapes are edited, exported and imported region by region.
 
 
 Cold loading: if a height read reports that the readback returned no data, let the level finish loading and retry, or check that the region lies on the loaded part of the selected landscape. check_landscape shows both. The tool refuses to use an empty readback for editing.
@@ -104,4 +113,4 @@ Report reproducible problems through [GitHub issues](https://github.com/ITemre/L
 
 ## Licence
 
-The commercial plugin is intended for sale under the [Fab Standard License](https://www.fab.com/eula), with Personal and Professional price tiers. Public documentation does not make the plugin open source or grant rights to redistribute it. Copyright 2026 Corivo. All rights reserved.
+The commercial plugin is intended for sale under the [Fab Standard License](https://www.fab.com/eula), with Personal and Professional price tiers. Public documentation does not make the plugin open source or grant rights to redistribute it. © 2026 Corivo – Emre Erdogan. All rights reserved.
